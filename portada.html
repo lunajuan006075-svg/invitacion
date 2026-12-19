@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Boda de Yorkman Torres &amp; Anaisa Sánchez</title>
+    <style>
+        @font-face {
+            font-family: "Beau Rivage";
+            src: url("assets/beau-rivage.ttf") format("truetype");
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: "Lora";
+            src: url("assets/lora.ttf") format("truetype");
+            font-weight: 100 900;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: "Lora", "Times New Roman", serif;
+            background: #ffffff;
+        }
+
+        /* Vista del cuerpo cargada debajo para que suene y haga scroll al instante */
+        .marco-cuerpo {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            z-index: 1;
+            background: #ffffff;
+        }
+
+        /* Capa de la portada encima */
+        .escena {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: linear-gradient(to bottom right, #fbfaf6, #5c5f3e);
+            transition: opacity 0.55s ease 0.55s;
+        }
+
+        .escena.abriendo {
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .escena.oculta {
+            display: none;
+        }
+
+        /* Pétalos / florecitas cayendo de fondo */
+        .ambiente {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .petalo {
+            position: absolute;
+            top: -30px;
+            animation: ambient-fall var(--dur, 22s) ease-in-out var(--delay, 0s) infinite;
+        }
+
+        .petalo svg {
+            width: 1em;
+            height: 1em;
+            display: block;
+        }
+
+        /* Contenedor centrado de la tarjeta y flores exteriores */
+        .contenedor-sobre {
+            position: relative;
+            z-index: 10;
+            margin: auto 0;
+            padding: 40px 16px;
+        }
+
+        .envoltura-tarjeta {
+            position: relative;
+            width: 310px;
+        }
+
+        @media (min-width: 640px) {
+            .envoltura-tarjeta {
+                width: 340px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .envoltura-tarjeta {
+                width: 520px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .envoltura-tarjeta {
+                width: 600px;
+            }
+        }
+
+        /* Flores que permanecen ocultas antes de abrir y salen creciendo hacia el frente al pulsar Abrir */
+        .flor-exterior {
+            position: absolute;
+            pointer-events: none;
+            user-select: none;
+            width: auto;
+            height: 300px;
+            z-index: 20;
+            opacity: 0;
+            filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.08));
+        }
+
+        @media (min-width: 768px) {
+            .flor-exterior {
+                height: 370px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .flor-exterior {
+                height: 410px;
+            }
+        }
+
+        .flor-exterior-izq {
+            top: -45px;
+            left: -54px;
+            transform-origin: 65% 75%;
+            transform: translate(28px, 24px) rotate(6deg) scale(0.45);
+        }
+
+        .flor-exterior-der {
+            bottom: -54px;
+            right: -54px;
+            transform-origin: 35% 75%;
+            transform: translate(-28px, -24px) scaleX(-1) rotate(6deg) scale(0.45);
+        }
+
+        /* Al abrir: emergen y crecen hacia el frente */
+        .abriendo .flor-exterior-izq {
+            animation: flor-crece-izq 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .abriendo .flor-exterior-der {
+            animation: flor-crece-der 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Sello del corazón arriba y su círculo/onda expansiva */
+        .sello-zona {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            width: 0;
+            height: 0;
+            z-index: 30;
+        }
+
+        .sello-corazon {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 56px;
+            height: 56px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle at 30% 30%, #5c5f3e, rgb(62, 65, 32));
+            --shadow-color: rgba(92, 95, 62, 0.5);
+            box-shadow: 0 4px 20px rgba(92, 95, 62, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+            animation: seal-pulse 2.2s ease-in-out infinite;
+        }
+
+        .sello-corazon svg {
+            width: 28px;
+            height: 28px;
+            fill: #ffffff;
+        }
+
+        /* Onda circular suave permanente + ondas fuertes al abrir */
+        .sello-onda-idle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 56px;
+            height: 56px;
+            border-radius: 9999px;
+            border: 2.5px solid rgba(92, 95, 62, 0.42);
+            transform: translate(-50%, -50%) scale(0.9);
+            pointer-events: none;
+            animation: seal-ring-idle 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+
+        .sello-onda-explosion {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 60px;
+            height: 60px;
+            border-radius: 9999px;
+            border: 3px solid rgba(92, 95, 62, 0.55);
+            transform: translate(-50%, -50%) scale(0.8);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .abriendo .sello-corazon {
+            animation: seal-break 0.85s ease-out forwards;
+        }
+
+        .abriendo .sello-onda-idle {
+            opacity: 0;
+        }
+
+        .abriendo .sello-onda-1 {
+            animation: seal-ring 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .abriendo .sello-onda-2 {
+            animation: seal-ring 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards;
+        }
+
+        /* Partículas que brotan del corazón al abrir */
+        .particula {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            opacity: 0;
+            animation: particle-burst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Recuadro / tarjeta principal */
+        .tarjeta {
+            position: relative;
+            z-index: 10;
+            border-radius: 8px;
+            box-shadow:
+                0 25px 60px -12px rgba(0, 0, 0, 0.45),
+                0 8px 24px rgba(0, 0, 0, 0.2),
+                0 0 40px rgba(167, 133, 85, 0.15);
+            transform-origin: center center;
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.65s ease;
+        }
+
+        /* Cómo crece un poco el recuadro al abrir y luego despega revelando el cuerpo debajo */
+        .abriendo .envoltura-tarjeta {
+            animation: tarjeta-crece-y-abre 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .tarjeta-fondo {
+            position: absolute;
+            inset: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(252, 251, 246, 0.97);
+            border: 1px solid rgba(167, 133, 85, 0.15);
+        }
+
+        .tarjeta-textura {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .flor-interior {
+            position: absolute;
+            pointer-events: none;
+            height: 340px;
+            width: auto;
+            max-width: none;
+            opacity: 0.3;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+        }
+
+        @media (min-width: 1024px) {
+            .flor-interior {
+                height: 360px;
+            }
+        }
+
+        .flor-interior-izq {
+            top: -15%;
+            left: -110px;
+            transform: translateX(-6%) rotate(30deg);
+        }
+
+        .flor-interior-der {
+            bottom: -7%;
+            right: -100px;
+            transform: translateX(6%) scaleX(-1) rotate(-30deg);
+        }
+
+        @media (min-width: 768px) {
+            .flor-interior-izq {
+                left: -90px;
+                transform: translateX(-11%) rotate(30deg);
+            }
+
+            .flor-interior-der {
+                right: -90px;
+                transform: translateX(11%) scaleX(-1) rotate(-30deg);
+            }
+        }
+
+        .abriendo .flor-interior-izq {
+            opacity: 0.42;
+            transform: translateX(-4%) rotate(26deg) scale(1.1);
+        }
+
+        .abriendo .flor-interior-der {
+            opacity: 0.42;
+            transform: translateX(4%) scaleX(-1) rotate(-26deg) scale(1.1);
+        }
+
+        /* Contenido de texto del recuadro */
+        .tarjeta-contenido {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 112px 24px 56px;
+        }
+
+        @media (min-width: 768px) {
+            .tarjeta-contenido {
+                padding: 96px 24px 36px;
+            }
+        }
+
+        .nombres {
+            color: #5c5f3e;
+            font-family: "Beau Rivage", cursive;
+            font-weight: 400;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.22;
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        @media (min-width: 640px) {
+            .nombres {
+                font-size: 38px;
+            }
+        }
+
+        .nombres .y-simbolo {
+            font-family: "Baskerville", "Times New Roman", serif;
+            font-size: 18px;
+            line-height: 1;
+            margin: 2px 0;
+        }
+
+        @media (min-width: 640px) {
+            .nombres .y-simbolo {
+                font-size: 20px;
+            }
+        }
+
+        .separador {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .separador-linea-izq {
+            width: 40px;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #a78555);
+        }
+
+        .separador-linea-der {
+            width: 40px;
+            height: 1px;
+            background: linear-gradient(to left, transparent, #a78555);
+        }
+
+        .separador-icono {
+            color: #a78555;
+            opacity: 0.7;
+            font-size: 14px;
+        }
+
+        .fecha {
+            color: rgba(167, 133, 85, 0.95);
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        .mensaje {
+            max-width: 300px;
+            margin: 0 auto 24px;
+            color: rgba(167, 133, 85, 0.95);
+            font-size: 17px;
+            font-weight: 300;
+            line-height: 1.5;
+        }
+
+        @media (min-width: 768px) {
+            .mensaje {
+                max-width: 380px;
+                font-size: 18px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .mensaje {
+                max-width: 440px;
+            }
+        }
+
+        .boton-abrir {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 34px;
+            font-family: "Lora", "Times New Roman", serif;
+            font-size: 18px;
+            font-weight: 500;
+            color: #ffffff;
+            background-color: #5c5f3e;
+            border: none;
+            border-radius: 9999px;
+            text-decoration: none;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 4px 14px rgba(92, 95, 62, 0.35);
+            -webkit-user-select: none;
+            user-select: none;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .boton-abrir:hover {
+            transform: scale(1.04);
+            box-shadow: 0 6px 20px rgba(92, 95, 62, 0.48);
+        }
+
+        .boton-abrir:active {
+            transform: scale(0.98);
+        }
+
+        .boton-brillo {
+            position: absolute;
+            top: 0;
+            left: -100%;
+            height: 100%;
+            width: 32px;
+            pointer-events: none;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shine 3s ease-in-out infinite;
+        }
+
+        /* Botón flotante de música cuando se muestra el cuerpo aquí mismo */
+        .boton-musica {
+            position: fixed;
+            bottom: 56px;
+            right: 16px;
+            z-index: 45;
+            width: 48px;
+            height: 48px;
+            border: 0;
+            border-radius: 9999px;
+            cursor: pointer;
+            background: linear-gradient(to right bottom, rgba(92, 95, 62, 0.85), rgb(92, 95, 62), rgba(92, 95, 62, 0.9));
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.25);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .boton-musica.visible {
+            display: flex;
+        }
+
+        .boton-musica:hover {
+            transform: scale(1.08);
+        }
+
+        .boton-musica.pausado {
+            opacity: 0.65;
+        }
+
+        .boton-musica-aro {
+            position: absolute;
+            inset: 4px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            animation: spin-cd 8s linear infinite;
+        }
+
+        .boton-musica.pausado .boton-musica-aro {
+            animation-play-state: paused;
+        }
+
+        .barras-musica {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 16px;
+        }
+
+        .barra-musica {
+            width: 3.5px;
+            background: #ffffff;
+            border-radius: 9999px;
+            animation: dance-bar 0.9s ease-in-out infinite alternate;
+        }
+
+        .barra-musica:nth-child(1) {
+            height: 60%;
+            animation-delay: 0s;
+        }
+
+        .barra-musica:nth-child(2) {
+            height: 100%;
+            animation-delay: 0.2s;
+        }
+
+        .barra-musica:nth-child(3) {
+            height: 45%;
+            animation-delay: 0.4s;
+        }
+
+        .barra-musica:nth-child(4) {
+            height: 80%;
+            animation-delay: 0.15s;
+        }
+
+        .boton-musica.pausado .barra-musica {
+            animation-play-state: paused;
+            height: 35%;
+        }
+
+        /* Animaciones */
+        @keyframes spin-cd {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes dance-bar {
+            0% {
+                transform: scaleY(0.45);
+            }
+
+            100% {
+                transform: scaleY(1.05);
+            }
+        }
+
+        @keyframes shine {
+            0% {
+                left: -100%;
+            }
+
+            50%,
+            100% {
+                left: 120%;
+            }
+        }
+
+        @keyframes seal-pulse {
+
+            0%,
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                box-shadow: 0 4px 20px var(--shadow-color), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.07);
+                box-shadow: 0 6px 34px var(--shadow-color), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+            }
+        }
+
+        @keyframes seal-ring-idle {
+            0% {
+                transform: translate(-50%, -50%) scale(0.95);
+                opacity: 0.75;
+            }
+
+            80%,
+            100% {
+                transform: translate(-50%, -50%) scale(2.35);
+                opacity: 0;
+            }
+        }
+
+        @keyframes seal-ring {
+            0% {
+                transform: translate(-50%, -50%) scale(0.85);
+                opacity: 0.9;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(2.8);
+                opacity: 0;
+            }
+        }
+
+        @keyframes seal-break {
+            0% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+                filter: brightness(1);
+            }
+
+            35% {
+                transform: translate(-50%, -50%) scale(1.22) rotate(5deg);
+                opacity: 0.95;
+                filter: brightness(1.25);
+            }
+
+            70% {
+                transform: translate(-50%, -50%) scale(1.05) rotate(-3deg);
+                opacity: 0.6;
+                filter: brightness(1.45);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(0) rotate(14deg);
+                opacity: 0;
+                filter: brightness(1.8);
+            }
+        }
+
+        @keyframes flor-crece-izq {
+            0% {
+                opacity: 0;
+                transform: translate(28px, 24px) rotate(6deg) scale(0.45);
+            }
+
+            45% {
+                opacity: 0.38;
+                transform: translate(-15px, -12px) rotate(-11deg) scale(1.0);
+            }
+
+            100% {
+                opacity: 0.32;
+                transform: translate(-20px, -16px) rotate(-14deg) scale(1.06);
+            }
+        }
+
+        @keyframes flor-crece-der {
+            0% {
+                opacity: 0;
+                transform: translate(-28px, -24px) scaleX(-1) rotate(6deg) scale(0.45);
+            }
+
+            45% {
+                opacity: 0.38;
+                transform: translate(15px, 12px) scaleX(-1) rotate(-13deg) scale(1.0);
+            }
+
+            100% {
+                opacity: 0.32;
+                transform: translate(20px, 16px) scaleX(-1) rotate(-16deg) scale(1.06);
+            }
+        }
+
+        @keyframes tarjeta-crece-y-abre {
+            0% {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+
+            45% {
+                transform: scale(1.05) translateY(-4px);
+                opacity: 1;
+            }
+
+            65% {
+                transform: scale(1.055) translateY(-6px);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.02) translateY(-115vh) rotate(-1.5deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes particle-burst {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+            }
+
+            18% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.25) rotate(var(--rot-start, 15deg));
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.55) rotate(var(--rot-end, 180deg));
+            }
+        }
+
+        @keyframes ambient-fall {
+            0% {
+                transform: translateY(-8vh) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: translateY(48vh) translateX(var(--sway, 20px)) rotate(180deg);
+                opacity: 0.6;
+            }
+
+            92% {
+                opacity: 0.45;
+            }
+
+            100% {
+                transform: translateY(105vh) translateX(0) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Audio principal: arranca en el mismo clic de "Abrir" (cero bloqueo del navegador) -->
+    <audio id="bg-music" src="cancion.mp3" loop preload="auto"></audio>
+
+    <!-- Cuerpo precargado debajo para que al abrir aparezca de inmediato y empiece el autoscroll -->
+    <iframe id="marco-cuerpo" class="marco-cuerpo" src="cuerpo.html?embed=1" title="Invitación de boda"
+        allow="autoplay"></iframe>
+
+    <!-- Botón flotante para pausar/reanudar la música una vez abierta la invitación -->
+    <button id="btn-musica" type="button" class="boton-musica" aria-label="Pausar música">
+        <span class="boton-musica-aro" aria-hidden="true"></span>
+        <span class="barras-musica" aria-hidden="true">
+            <span class="barra-musica"></span>
+            <span class="barra-musica"></span>
+            <span class="barra-musica"></span>
+            <span class="barra-musica"></span>
+        </span>
+    </button>
+
+    <!-- Portada / sobre encima -->
+    <div id="escena" class="escena">
+        <div id="ambiente" class="ambiente" aria-hidden="true"></div>
+
+        <div class="contenedor-sobre">
+            <div class="envoltura-tarjeta">
+                <img src="assets/flores.webp" alt="" aria-hidden="true" class="flor-exterior flor-exterior-izq">
+                <img src="assets/flores.webp" alt="" aria-hidden="true" class="flor-exterior flor-exterior-der">
+
+                <div id="sello-zona" class="sello-zona" aria-hidden="true">
+                    <div class="sello-onda-idle"></div>
+                    <div class="sello-onda-explosion sello-onda-1"></div>
+                    <div class="sello-onda-explosion sello-onda-2"></div>
+                    <div class="sello-corazon">
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z">
+                            </path>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="tarjeta">
+                    <div class="tarjeta-fondo">
+                        <img src="assets/textura.webp" alt="" aria-hidden="true" class="tarjeta-textura">
+                        <img src="assets/flores.webp" alt="" aria-hidden="true" class="flor-interior flor-interior-izq">
+                        <img src="assets/flores.webp" alt="" aria-hidden="true" class="flor-interior flor-interior-der">
+                    </div>
+
+                    <div class="tarjeta-contenido">
+                        <h1 class="nombres">
+                            <span>Yorkman Torres</span>
+                            <span class="y-simbolo">&amp;</span>
+                            <span>Anaisa Sánchez</span>
+                        </h1>
+
+                        <div class="separador" aria-hidden="true">
+                            <div class="separador-linea-izq"></div>
+                            <span class="separador-icono">❦</span>
+                            <div class="separador-linea-der"></div>
+                        </div>
+
+                        <div class="fecha">5 de enero de 2027</div>
+
+                        <p class="mensaje">
+                            POR FORMAR PARTE DE NUESTRA HISTORIA TE INVITAMOS CORDIALMENTE
+                        </p>
+
+                        <a id="btn-abrir" href="cuerpo.html" class="boton-abrir">
+                            <span>Abrir</span>
+                            <span class="boton-brillo" aria-hidden="true"></span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var florSvg =
+                '<svg viewBox="0 0 24 24" fill="currentColor">' +
+                '<g>' +
+                '<ellipse cx="12" cy="5" rx="2.2" ry="4.5"></ellipse>' +
+                '<ellipse cx="12" cy="5" rx="2.2" ry="4.5" transform="rotate(60 12 12)"></ellipse>' +
+                '<ellipse cx="12" cy="5" rx="2.2" ry="4.5" transform="rotate(120 12 12)"></ellipse>' +
+                '<ellipse cx="12" cy="5" rx="2.2" ry="4.5" transform="rotate(180 12 12)"></ellipse>' +
+                '<ellipse cx="12" cy="5" rx="2.2" ry="4.5" transform="rotate(240 12 12)"></ellipse>' +
+                '<ellipse cx="12" cy="5" rx="2.2" ry="4.5" transform="rotate(300 12 12)"></ellipse>' +
+                '</g>' +
+                '<circle cx="12" cy="12" r="1.8" fill-opacity="0.45"></circle>' +
+                '</svg>';
+
+            var ambiente = document.getElementById('ambiente');
+            var petalos = [
+                { left: 11.6, color: '#e3e6d4', size: 21, sway: -12, dur: 23.7, delay: -10.8 },
+                { left: 15.6, color: '#a78555', size: 11, sway: 18, dur: 20.1, delay: -19.1 },
+                { left: 24.8, color: '#ffffff', size: 22, sway: -26, dur: 20.5, delay: -18.4 },
+                { left: 26.6, color: '#e3e6d4', size: 21, sway: 25, dur: 22.8, delay: -21.0 },
+                { left: 29.7, color: '#ffffff', size: 13, sway: 24, dur: 25.3, delay: -10.7 },
+                { left: 34.4, color: '#6c7e54', size: 20, sway: 4, dur: 25.8, delay: -8.4 },
+                { left: 37.7, color: '#ffffff', size: 16, sway: -14, dur: 20.8, delay: -1.0 },
+                { left: 49.1, color: '#6c7e54', size: 16, sway: -11, dur: 24.4, delay: -9.9 },
+                { left: 68.5, color: '#e3e6d4', size: 18, sway: 15, dur: 22.1, delay: -5.5 },
+                { left: 79.2, color: '#ffffff', size: 15, sway: -18, dur: 21.6, delay: -14.2 },
+                { left: 86.9, color: '#a78555', size: 12, sway: -21, dur: 20.9, delay: -20.2 },
+                { left: 94.7, color: '#ffffff', size: 21, sway: 19, dur: 22.7, delay: -3.1 }
+            ];
+
+            petalos.forEach(function (p) {
+                var d = document.createElement('div');
+                d.className = 'petalo';
+                d.style.left = p.left + '%';
+                d.style.color = p.color;
+                d.style.fontSize = p.size + 'px';
+                d.style.setProperty('--sway', p.sway + 'px');
+                d.style.setProperty('--dur', p.dur + 's');
+                d.style.setProperty('--delay', p.delay + 's');
+                d.innerHTML = florSvg;
+                ambiente.appendChild(d);
+            });
+
+            var btn = document.getElementById('btn-abrir');
+            var escena = document.getElementById('escena');
+            var selloZona = document.getElementById('sello-zona');
+            var audio = document.getElementById('bg-music');
+            var btnMusica = document.getElementById('btn-musica');
+            var marco = document.getElementById('marco-cuerpo');
+            var abierto = false;
+
+            function actualizarBotonMusica(sonando) {
+                btnMusica.classList.toggle('pausado', !sonando);
+                btnMusica.setAttribute('aria-label', sonando ? 'Pausar música' : 'Reproducir música');
+            }
+
+            audio.addEventListener('play', function () { actualizarBotonMusica(true); });
+            audio.addEventListener('pause', function () { actualizarBotonMusica(false); });
+
+            btnMusica.addEventListener('click', function () {
+                if (audio.paused) audio.play();
+                else audio.pause();
+            });
+
+            function lanzarParticulas() {
+                var colores = ['#5c5f3e', '#a78555', '#e3e6d4', '#ffffff'];
+                for (var i = 0; i < 10; i++) {
+                    var ang = (Math.PI * 2 * i) / 10;
+                    var dist = 55 + Math.random() * 40;
+                    var dx = Math.cos(ang) * dist;
+                    var dy = Math.sin(ang) * dist;
+                    var sp = document.createElement('div');
+                    sp.className = 'particula';
+                    sp.style.color = colores[i % colores.length];
+                    sp.style.width = '14px';
+                    sp.style.height = '14px';
+                    sp.style.setProperty('--dx', dx.toFixed(1) + 'px');
+                    sp.style.setProperty('--dy', dy.toFixed(1) + 'px');
+                    sp.style.setProperty('--rot-start', (i * 25) + 'deg');
+                    sp.style.setProperty('--rot-end', (120 + i * 35) + 'deg');
+                    sp.innerHTML = florSvg;
+                    selloZona.appendChild(sp);
+                }
+            }
+
+            function avisarAlCuerpo() {
+                try {
+                    if (marco && marco.contentWindow) {
+                        marco.contentWindow.postMessage('abrir-invitacion', '*');
+                    }
+                } catch (err) { }
+            }
+
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (abierto) return;
+                abierto = true;
+
+                // 1. Sonido inmediato en el mismo gesto de clic (nunca lo bloquea el navegador)
+                audio.currentTime = 0;
+                var playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(function () { });
+                }
+
+                // 2. Arrancar de inmediato el autoscroll en el cuerpo de abajo
+                avisarAlCuerpo();
+
+                // 3. Animación de apertura de la portada revelando el cuerpo debajo
+                escena.classList.add('abriendo');
+                lanzarParticulas();
+
+                setTimeout(function () {
+                    btnMusica.classList.add('visible');
+                }, 700);
+
+                setTimeout(function () {
+                    escena.classList.add('oculta');
+                    avisarAlCuerpo();
+                }, 1150);
+            });
+        })();
+    </script>
+</body>
+
+</html>
